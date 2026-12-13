@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 打包产物（exe 体积大，建议走 GitHub Releases 分发）
+build/
+dist/
+*.spec
+
+# PyCharm
+.idea/
+
+# 运行产物
+拼豆_*/
+*_拼豆图纸.png
+*_色号对照表.png
+*_材料清单.csv
+
+# 示例产物例外：保留 samples 里的演示图
+!samples/示例输出/*.png
+!samples/示例输出/*.csv
+
+# 系统
+Thumbs.db
+.DS_Store
