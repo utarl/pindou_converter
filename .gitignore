@@ -26,3 +26,7 @@ dist/
 # 系统
 Thumbs.db
 .DS_Store
+
+# PWA 测试产物
+pwa/dev/_*.png
+pwa/dev/_parity_py.json

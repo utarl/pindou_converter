@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="把任意图片转成带色号的拼豆图纸，离线可用">
+<meta name="theme-color" content="#111827">
+<title>拼豆图生成器</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <i style="background:#FFD400"></i><i style="background:#F2705A"></i><i style="background:#3BC8F5"></i><i style="background:#57A84B"></i>
+    </span>
+    <div class="brand-text">
+      <h1>拼豆图生成器</h1>
+      <p>图片 → 带色号的拼豆图纸</p>
+    </div>
+  </div>
+  <button id="installBtn" class="btn ghost" hidden>安装到桌面</button>
+</header>
+
+<main>
+
+  <!-- 1 选图 -->
+  <section class="card">
+    <div class="card-head"><h2>1 · 选一张图片</h2><span class="badge" id="paletteBadge">内置 83 色</span></div>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择图片">
+      <input id="fileInput" type="file" accept="image/*" hidden>
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+        <path d="M4 16.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.5M12 3v12M7.5 7.5 12 3l4.5 4.5"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>点这里选图</strong>
+      <span>也可以拖进来，或按 Ctrl+V 粘贴</span>
+    </div>
+
+    <figure id="thumbWrap" class="thumb" hidden>
+      <img id="thumb" alt="原图预览">
+      <figcaption id="fileMeta" class="muted"></figcaption>
+    </figure>
+  </section>
+
+  <!-- 2 参数 -->
+  <section class="card">
+    <div class="card-head"><h2>2 · 参数</h2><button id="resetBtn" class="btn tiny ghost">恢复默认</button></div>
+
+    <div class="field">
+      <div class="field-label">
+        <label for="cols">成品宽度</label>
+        <span class="val"><b id="colsOut">58</b> 颗</span>
+      </div>
+      <input id="cols" type="range" min="10" max="300" step="1" value="58">
+      <p class="hint">宽度决定成品大小。58 颗约一个手掌宽，越大越清晰也越费豆。</p>
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>豆子规格</span></div>
+      <div class="seg" id="beadSeg" role="group">
+        <button type="button" data-mm="2.6" data-label="迷你">2.6mm 迷你</button>
+        <button type="button" data-mm="5" data-label="中号" class="on">5mm 中号</button>
+        <button type="button" data-mm="custom" data-label="自定义">自定义</button>
+      </div>
+      <div id="beadCustom" class="custom-mm" hidden>
+        <input id="beadMm" type="number" min="1" max="10" step="0.1" value="3"> <span>mm</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <label for="colors">色号上限</label>
+        <span class="val"><b id="colorsOut">24</b> 色 <em id="colorsNote">（0 = 不限）</em></span>
+      </div>
+      <input id="colors" type="range" min="0" max="83" step="1" value="24">
+      <p class="hint">色号越多越像，备料越麻烦。0 表示不限制。</p>
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>平滑程度</span><span class="val"><b id="smoothOut">0</b></span></div>
+      <div class="seg" id="smoothSeg" role="group">
+        <button type="button" data-v="0" class="on">0 关</button>
+        <button type="button" data-v="1">1 轻</button>
+        <button type="button" data-v="2">2 强</button>
+        <button type="button" data-v="3">3 最强</button>
+      </div>
+      <p class="hint">照片建议 1–2，插画/图标建议 0。</p>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <label for="cellPx">每颗豆的像素</label>
+        <span class="val"><b id="cellOut">32</b> px</span>
+      </div>
+      <input id="cellPx" type="range" min="18" max="64" step="1" value="32">
+      <p class="hint">太小色号看不清；58 颗宽建议 30–36。</p>
+    </div>
+
+    <div class="field switches">
+      <label class="switch"><input id="ruler" type="checkbox" checked><span>坐标刻度</span></label>
+      <label class="switch"><input id="codes" type="checkbox" checked><span>格内印色号</span></label>
+    </div>
+
+    <button id="goBtn" class="btn primary" disabled>生成拼豆图</button>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <!-- 3 结果 -->
+  <section class="card" id="resultCard" hidden>
+    <div class="card-head"><h2>3 · 结果</h2><span class="badge" id="captionBadge"></span></div>
+
+    <dl class="stats">
+      <div><dt>网格</dt><dd id="sGrid">—</dd></div>
+      <div><dt>成品尺寸</dt><dd id="sSize">—</dd></div>
+      <div><dt>总用豆</dt><dd id="sTotal">—</dd></div>
+      <div><dt>用色数</dt><dd id="sColors">—</dd></div>
+    </dl>
+
+    <div class="downloads">
+      <button id="dlPattern" class="btn">下载图纸 PNG</button>
+      <button id="dlLegend" class="btn">下载色号表 PNG</button>
+      <button id="dlCsv" class="btn">下载材料清单 CSV</button>
+    </div>
+
+    <details open>
+      <summary>用量前 8 的色号</summary>
+      <ul id="usageList" class="usage"></ul>
+    </details>
+
+    <details open>
+      <summary>预览图纸 <button id="openPattern" class="btn tiny ghost" type="button">查看大图</button></summary>
+      <div class="canvas-wrap"><canvas id="patternCanvas"></canvas></div>
+      <p class="hint">手机上可点「查看大图」后双指放大，色号会更清楚。</p>
+    </details>
+
+    <details>
+      <summary>预览色号对照表 <button id="openLegend" class="btn tiny ghost" type="button">查看大图</button></summary>
+      <div class="canvas-wrap"><canvas id="legendCanvas"></canvas></div>
+    </details>
+  </section>
+
+  <p class="foot">全部在本机浏览器里计算，图片不会上传。断网也能用。</p>
+</main>
+
+<script src="color.js"></script>
+<script src="palette.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
